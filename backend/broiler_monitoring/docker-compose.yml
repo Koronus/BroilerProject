@@ -1,4 +1,31 @@
 services:
+  anvil-state-init:
+    image: ghcr.io/foundry-rs/foundry:v1.5.1
+    profiles: [blockchain]
+    user: "0:0"
+    entrypoint: [sh, -c]
+    command: ["chown 1000:1000 /data"]
+    volumes:
+      - broiler_blockchain_data:/data
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:v1.5.1
+    profiles: [blockchain]
+    depends_on:
+      anvil-state-init:
+        condition: service_completed_successfully
+    entrypoint: [anvil]
+    command: [--host, "0.0.0.0", --chain-id, "31337", --block-time, "2", --state, /data/state.json, --state-interval, "5", --preserve-historical-states]
+    ports:
+      - "127.0.0.1:${BLOCKCHAIN_RPC_PORT:-8545}:8545"
+    volumes:
+      - broiler_blockchain_data:/data
+    restart: unless-stopped
+    stop_grace_period: 30s
+    healthcheck:
+      test: [CMD-SHELL, "test -w /data && cast block-number --rpc-url http://127.0.0.1:8545"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
   postgres:
     image: postgres:16
     container_name: broiler-postgres
@@ -65,6 +92,7 @@ services:
       "
 
 volumes:
+  broiler_blockchain_data:
   postgres_data:
   broiler_influxdb_data:
   broiler_grafana_data:

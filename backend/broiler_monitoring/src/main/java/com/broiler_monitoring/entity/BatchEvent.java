@@ -10,7 +10,8 @@ import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.UUID;
 
@@ -43,11 +44,11 @@ public class BatchEvent {
 
     @NotNull
     @Column(name = "occurred_at", nullable = false)
-    private LocalDateTime occurredAt;
+    private Instant occurredAt;
 
     @NotNull
     @Column(name = "registered_at", nullable = false)
-    private LocalDateTime registeredAt;
+    private Instant registeredAt;
 
     @Column(columnDefinition = "text")
     private String description;
@@ -77,7 +78,10 @@ public class BatchEvent {
     private String verificationStatus = "NOT_CHECKED";
 
     @Column(name = "verified_at")
-    private LocalDateTime verifiedAt;
+    private Instant verifiedAt;
+
+    @Version
+    private long version;
 
     @Column(name = "error_code", length = 50)
     private String errorCode;
@@ -87,7 +91,7 @@ public class BatchEvent {
 
     @PrePersist
     public void prePersist() {
-        if (registeredAt == null) registeredAt = LocalDateTime.now();
-        if (occurredAt == null) occurredAt = LocalDateTime.now();
+        if (registeredAt == null) registeredAt = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+        if (occurredAt == null) occurredAt = registeredAt;
     }
 }

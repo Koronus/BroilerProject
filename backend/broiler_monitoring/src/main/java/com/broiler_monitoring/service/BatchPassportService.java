@@ -37,15 +37,15 @@ public class BatchPassportService {
     private final IncidentAttachmentRepository attachments;
     private final PassportTelemetryReader telemetry;
     private final Clock clock;
-    private  final BatchEventRepository batchEventRepository;
+    private final BatchEventService batchEvents;
 
     public BatchPassportService(BatchRepository batches, SensorRepository sensors, IncidentRepository incidents,
                                NotificationRepository notifications, TaskRepository tasks,
-                               IncidentAttachmentRepository attachments, PassportTelemetryReader telemetry, Clock clock, BatchEventRepository batchEventRepository) {
+                               IncidentAttachmentRepository attachments, PassportTelemetryReader telemetry, Clock clock, BatchEventService batchEvents) {
         this.batches = batches; this.sensors = sensors; this.incidents = incidents;
         this.notifications = notifications; this.tasks = tasks; this.attachments = attachments;
         this.telemetry = telemetry; this.clock = clock;
-        this.batchEventRepository = batchEventRepository;
+        this.batchEvents = batchEvents;
     }
 
     @Transactional(readOnly = true)
@@ -152,8 +152,7 @@ public class BatchPassportService {
         if (!risks.isEmpty()) recommendations.add("Проверить отклонения и связанные инциденты/задачи");
         if (!issues.isEmpty()) recommendations.add("Дополнить данные паспорта: см. dataQuality.issues");
         if (status == Status.NORMAL) recommendations.add("Партия в норме, известных отклонений нет");
-        List<BatchEvent> batchEvents = batchEventRepository.findByBatchIdOrderBySequenceAsc(batchId);
-        List<BatchEventDto> eventDtos = batchEvents.stream().map(BatchEventDto::from).toList();
+        List<BatchEventDto> eventDtos = batchEvents.getEvents(batchId);
         return new BatchPassportDto(BatchDto.from(batch), age,
                 new BatchKpiDto(initial, current, deadBirds, survival, batchIncidents.size(), Math.toIntExact(critical), Math.toIntExact(openTasks)),
                 batchIncidents.stream().map(IncidentBriefDto::from).toList(),
